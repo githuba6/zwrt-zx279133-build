@@ -226,8 +226,8 @@ return view.extend({
 		o.description = 'ACS 主动连接本设备的监听端口，默认 7547';
 
 		o = s.option(form.ListValue, 'authentication', '认证方式');
-		o.add('Digest', 'Digest（默认）');
-		o.add('Basic', 'Basic');
+		o.value('Digest', 'Digest（默认）');
+		o.value('Basic', 'Basic');
 		o.default = 'Digest';
 		o.rmempty = false;
 
@@ -241,11 +241,11 @@ return view.extend({
 		o.description = '可选，部分 ACS 要求配置';
 
 		o = s.option(form.ListValue, 'logging_level', '日志级别');
-		o.add('0', '0 - 仅严重错误');
-		o.add('1', '1 - 警告');
-		o.add('2', '2 - 提示');
-		o.add('3', '3 - 信息（默认）');
-		o.add('4', '4 - 调试');
+		o.value('0', '0 - 仅严重错误');
+		o.value('1', '1 - 警告');
+		o.value('2', '2 - 提示');
+		o.value('3', '3 - 信息（默认）');
+		o.value('4', '4 - 调试');
 		o.default = '3';
 		o.rmempty = false;
 
