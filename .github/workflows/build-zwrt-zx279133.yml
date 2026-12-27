@@ -89,7 +89,12 @@ jobs:
           grep -q '^src-git virtualhere ' feeds.conf.default || echo 'src-git virtualhere https://github.com/altman08/luci-app-virtualhere.git' >> feeds.conf.default
           grep -q '^src-git quarkdrive ' feeds.conf.default || echo 'src-git quarkdrive https://github.com/altman08/luci-app-quarkdrive-webdav.git' >> feeds.conf.default
           mkdir -p package/easycwmp-local
-          cp -r ../packages/easycwmp ../packages/libmicroxml package/easycwmp-local/
+          cp -r ../packages/easycwmp ../packages/libmicroxml ../packages/luci-app-easycwmp ../packages/luci-app-homebox package/easycwmp-local/
+          chmod 0755 \
+            package/easycwmp-local/luci-app-easycwmp/root/usr/libexec/easycwmp-panel \
+            package/easycwmp-local/luci-app-homebox/root/usr/libexec/homebox-panel \
+            package/easycwmp-local/luci-app-homebox/root/etc/init.d/homebox \
+            package/easycwmp-local/luci-app-homebox/root/etc/uci-defaults/99-luci-app-homebox
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
@@ -168,33 +173,15 @@ jobs:
         working-directory: ${{ env.SOURCE_DIR }}
         run: |
           set -euo pipefail
-          mkdir -p files/usr/bin files/etc/init.d files/etc/rc.d files/lib/upgrade/keep.d
+          mkdir -p files/usr/bin files/etc/rc.d files/lib/upgrade/keep.d
 
           # ---- homebox 1.0.1 (arm64-musl) ----
           wget -q -O /tmp/homebox.tar.gz https://github.com/sirpdboy/homebox/releases/download/v1.0.1/homebox-linux-arm64-musl-v1.0.1.tar.gz
           echo 'e645229b4cffef9ab1d4b3989f1b9523f487bf3f570c4391c4b62522de3e6b7f  /tmp/homebox.tar.gz' | sha256sum -c -
           tar -xzf /tmp/homebox.tar.gz -C /tmp homebox
           install -m 0755 /tmp/homebox files/usr/bin/homebox
-          cat > files/etc/init.d/homebox <<'EOF'
-          #!/bin/sh /etc/rc.common
-
-          USE_PROCD=1
-          START=95
-          STOP=10
-
-          PROG=/usr/bin/homebox
-          PORT=3300
-
-          start_service() {
-          	procd_open_instance
-          	procd_set_param command "$PROG" serve --port "$PORT" --host 0.0.0.0
-          	procd_set_param respawn 3600 5 5
-          	procd_set_param stdout 1
-          	procd_set_param stderr 1
-          	procd_close_instance
-          }
-          EOF
-          chmod 0755 files/etc/init.d/homebox
+          # init script, /etc/config/homebox and uci-defaults are shipped by luci-app-homebox package
+          mkdir -p files/etc/rc.d
           ln -sfn /etc/init.d/homebox files/etc/rc.d/S95homebox
 
           # ---- VirtualHere Server 4.8.9 (official arm64 a53 binary) ----
@@ -214,7 +201,7 @@ jobs:
           EOF
           chmod 0644 files/lib/upgrade/keep.d/prism-rs
 
-          ls -l files/usr/bin/homebox files/usr/bin/vhusbd files/etc/init.d/homebox files/lib/upgrade/keep.d/prism-rs
+          ls -l files/usr/bin/homebox files/usr/bin/vhusbd files/lib/upgrade/keep.d/prism-rs
 
       - name: Stage Prism-RS (pig 2.0.0-r115) into rootfs
         working-directory: ${{ env.SOURCE_DIR }}
