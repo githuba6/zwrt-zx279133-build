@@ -14,10 +14,6 @@ env:
   SOURCE_BRANCH: next
   SOURCE_DIR: zwrt
   TARGET_PATH: bin/targets/zte/zx279133
-  NIKKIC_REPO: user-7392/nikki-concord
-  NIKKIC_VERSION: 0.1.0-r52
-  NIKKIC_APK_NAME: luci-app-nikki-concord-0.1.0-r52.apk
-  GEO_MMDB_URL: https://github.com/MetaCubeX/meta-rules-dat/releases/download/latest/geoip.metadb
   CCACHE_COMPILERCHECK: content
   CCACHE_SLOPPINESS: file_macro,locale,time_macros
   CCACHE_MAXSIZE: 4G
@@ -110,64 +106,6 @@ jobs:
       - name: Copy device configuration
         working-directory: ${{ env.SOURCE_DIR }}
         run: cp "../configs/${{ matrix.device }}.config" .config
-
-      - name: Download and unpack Nikki Concord APK into rootfs
-        working-directory: ${{ env.SOURCE_DIR }}
-        env:
-          NIKKIC_APK: dl/${{ env.NIKKIC_APK_NAME }}
-          NIKKIC_ROOTFS: files
-        run: |
-          set -euo pipefail
-          mkdir -p dl files
-          url="https://github.com/${NIKKIC_REPO}/releases/download/v${NIKKIC_VERSION}/${NIKKIC_APK_NAME}"
-          echo "Downloading ${url}"
-          wget -q -O "${NIKKIC_APK}" "${url}"
-
-          python3 - <<'PY'
-          import io, os, tarfile, zlib
-          apk_path = os.environ["NIKKIC_APK"]
-          rootfs = os.environ["NIKKIC_ROOTFS"]
-          raw = open(apk_path, "rb").read()
-          streams, pos = [], 0
-          while pos < len(raw):
-              decoder = zlib.decompressobj(31)
-              streams.append(decoder.decompress(raw[pos:]))
-              pos = len(raw) - len(decoder.unused_data)
-          if len(streams) < 2:
-              raise SystemExit("Nikki Concord APK structure error: data archive missing")
-          with tarfile.open(fileobj=io.BytesIO(streams[1]), mode="r:") as tar:
-              tar.extractall(rootfs, filter="data")
-          PY
-
-          chmod 0755 files/etc/init.d/nikkic files/usr/libexec/nikkic-log
-          mkdir -p files/etc/rc.d
-          ln -sfn /etc/init.d/nikkic files/etc/rc.d/S99nikkic
-
-          core="files/usr/libexec/nikkic/concord"
-          if [ -f files/usr/libexec/nikkic/concord.gz ]; then
-              chmod 0644 files/usr/libexec/nikkic/concord.gz
-          else
-              chmod 0755 "${core}"
-          fi
-
-          test -f files/etc/config/nikkic
-          test -x files/etc/init.d/nikkic
-          echo "==== Nikki Concord rootfs files ===="
-          find files -maxdepth 5 -type f | sort | sed -n '1,120p'
-
-      - name: Stage offline GeoIP MMDB for Nikki Concord
-        working-directory: ${{ env.SOURCE_DIR }}
-        run: |
-          set -euo pipefail
-          mkdir -p files/etc/nikkic/run/core files/lib/upgrade/keep.d
-          wget -q -O files/etc/nikkic/run/core/geoip.metadb "${GEO_MMDB_URL}"
-          mmdb_size="$(stat -c%s files/etc/nikkic/run/core/geoip.metadb)"
-          test "${mmdb_size}" -gt 1000000
-          printf '%s\n' '/etc/nikkic/run/core/geoip.metadb' > files/lib/upgrade/keep.d/nikkic-geo
-          chmod 0600 files/etc/nikkic/run/core/geoip.metadb
-          chmod 0644 files/lib/upgrade/keep.d/nikkic-geo
-          echo "GeoIP MMDB size: ${mmdb_size} bytes"
-          ls -lh files/etc/nikkic/run/core/geoip.metadb files/lib/upgrade/keep.d/nikkic-geo
 
       - name: Stage homebox, VirtualHere and prism-rs keep rules
         working-directory: ${{ env.SOURCE_DIR }}
