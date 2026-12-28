@@ -141,23 +141,19 @@ jobs:
 
           ls -l files/usr/bin/homebox files/usr/bin/vhusbd files/lib/upgrade/keep.d/prism-rs
 
-      - name: Stage Prism-RS (pig 2.0.0-r115) into rootfs
+      - name: Download standalone Prism-RS rootfs for Release artifact
         working-directory: ${{ env.SOURCE_DIR }}
         env:
           PRISM_RS_URL: https://github.com/xiaogang0306/zwrt-zx279133-build/releases/download/zwrt-20261226-ee027bb-r23-zte_f7615mv3/prism-rs-rootfs-r115.tar.gz
           PRISM_RS_SHA256: 6b74f318b8cef4a7c36f2211aebd03f355a0160b6c4fd456b601d1a31a9f3e1b
         run: |
           set -euo pipefail
-          mkdir -p dl files
+          mkdir -p dl
           wget -q --tries=3 --timeout=120 -O dl/prism-rs-rootfs-r115.tar.gz "${PRISM_RS_URL}"
           echo "${PRISM_RS_SHA256}  dl/prism-rs-rootfs-r115.tar.gz" | sha256sum -c -
-          tar -xzf dl/prism-rs-rootfs-r115.tar.gz -C files
-          test -x files/etc/init.d/prism-rs
-          test -s files/etc/prism-rs/core/concord
-          test -f files/lib/upgrade/prism-rs.sh
-          test -f files/etc/uci-defaults/99-prism-rs-defaults
-          echo "==== Prism-RS staged ===="
-          du -sh files/etc/prism-rs
+          test -s dl/prism-rs-rootfs-r115.tar.gz
+          echo "==== Standalone Prism-RS rootfs retained for manual install ===="
+          ls -lh dl/prism-rs-rootfs-r115.tar.gz
 
       - name: Apply defconfig and verify selected packages
         working-directory: ${{ env.SOURCE_DIR }}

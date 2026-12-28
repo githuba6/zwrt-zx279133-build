@@ -11,7 +11,7 @@
 
 ### 代理与网络服务
 
-- **Prism-RS**：rootfs 包在 CI 中解包进固件；配置、规则、资料和核心文件由 sysupgrade keep/升级脚本保护。
+- **Prism-RS**：不随固件 rootfs 打包；r115 tarball 作为独立 Release 产物保留，全新刷机后手动安装。已安装的配置、规则、资料和核心文件由 sysupgrade keep/升级脚本保护。
 - **Nikki Concord（nikkic）**：APK、核心二进制和离线 GeoIP 数据不再打包进固件；APK 后续需要时手动安装。APK 声明的运行依赖保留在机型配置中，避免重装时缺少防火墙、TPROXY、TUN、ucode、证书和命令行工具。
 - **Tailscale**：`tailscale` 与 `luci-app-tailscale-community`。
 - **Lumen**：`luci-app-lumen`，用于 DDNS、ACME、反向代理和端口中继。
@@ -63,4 +63,5 @@ CI 在 clone next 后，把 F7615MV3 DTS 中 2.5G PHY 复位脚从 `gpio0.8` 改
 
 - 本次重建只包含 ZWRT ZX279133 矩阵：`star_sg350h`、`zte_f7615mv3`。
 - AN7581 / PonWrt 仓库不推送、不触发、不清缓存。
+- Prism-RS 本体不进入固件；代理运行依赖、sysupgrade keep 规则和独立 rootfs tarball 继续保留。
 - 每个 Job 启动时 clone 最新 `fxfall/ZWRT@next`；编译完成后用 Release tag 或 build.log 中的源码 SHA 核对上游修复是否包含在内。
