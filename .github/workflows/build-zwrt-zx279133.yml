@@ -103,6 +103,19 @@ jobs:
         working-directory: ${{ env.SOURCE_DIR }}
         run: cp "../configs/${{ matrix.device }}.config" .config
 
+      - name: Enable PassWall and remove NAS (QuarkDrive) from config
+        working-directory: ${{ env.SOURCE_DIR }}
+        run: |
+          set -euo pipefail
+          sed -i '/^CONFIG_PACKAGE_luci-app-quarkdrive-webdav=y$/d' .config
+          sed -i '/^CONFIG_PACKAGE_luci-i18n-quarkdrive-webdav-zh-cn=y$/d' .config
+          echo '# CONFIG_PACKAGE_luci-app-quarkdrive-webdav is not set' >> .config
+          echo '# CONFIG_PACKAGE_luci-i18n-quarkdrive-webdav-zh-cn is not set' >> .config
+          echo 'CONFIG_PACKAGE_luci-app-passwall=y' >> .config
+          echo 'CONFIG_PACKAGE_luci-i18n-passwall-zh-cn=y' >> .config
+          grep -n 'passwall' .config
+          grep -n 'quarkdrive' .config || true
+
       - name: Add luci-theme-carbon package and enable it
         working-directory: ${{ env.SOURCE_DIR }}
         run: |
