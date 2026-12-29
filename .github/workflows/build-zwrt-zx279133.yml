@@ -2,9 +2,6 @@ name: Build ZWRT ZX279133 Firmware
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 permissions:
   contents: write
@@ -30,7 +27,6 @@ jobs:
       fail-fast: false
       matrix:
         device:
-          - star_sg350h
           - zte_f7615mv3
 
     steps:
