@@ -103,7 +103,7 @@ jobs:
         working-directory: ${{ env.SOURCE_DIR }}
         run: cp "../configs/${{ matrix.device }}.config" .config
 
-      - name: Enable PassWall and remove NAS (QuarkDrive) from config
+      - name: Enable PassWall (no Rust) and remove NAS (QuarkDrive) from config
         working-directory: ${{ env.SOURCE_DIR }}
         run: |
           set -euo pipefail
@@ -113,6 +113,10 @@ jobs:
           echo '# CONFIG_PACKAGE_luci-i18n-quarkdrive-webdav-zh-cn is not set' >> .config
           echo 'CONFIG_PACKAGE_luci-app-passwall=y' >> .config
           echo 'CONFIG_PACKAGE_luci-i18n-passwall-zh-cn=y' >> .config
+          # Host Rust 1.96 fails to build: its ci-llvm download is 404. Skip the two
+          # Rust-based Shadowsocks components; Xray/Sing-Box/Haproxy/SmartDNS stay.
+          echo '# CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Shadowsocks_Rust_Client is not set' >> .config
+          echo '# CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Shadowsocks_Rust_Server is not set' >> .config
           grep -n 'passwall' .config
           grep -n 'quarkdrive' .config || true
 
@@ -176,6 +180,12 @@ jobs:
         working-directory: ${{ env.SOURCE_DIR }}
         run: |
           make defconfig
+          echo "==== Rust / Shadowsocks options ===="
+          grep -nE 'Shadowsocks_Rust|shadowsocks-rust' .config || true
+          if grep -qE '^CONFIG_PACKAGE_(shadowsocks-rust|luci-app-passwall_INCLUDE_Shadowsocks_Rust_(Client|Server))=' .config; then
+            echo "ERROR: Rust-based Shadowsocks package got enabled; host Rust build fails (ci-llvm artifact 404)"
+            exit 1
+          fi
           echo "==== Target device ===="
           grep -E "CONFIG_TARGET_(BOARD|SUBTARGET)|_DEVICE_${{ matrix.device }}=y" .config || true
           echo "==== Selected package config ===="
