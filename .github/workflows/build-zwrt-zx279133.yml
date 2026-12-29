@@ -107,6 +107,14 @@ jobs:
         working-directory: ${{ env.SOURCE_DIR }}
         run: cp "../configs/${{ matrix.device }}.config" .config
 
+      - name: Add luci-theme-carbon package and enable it
+        working-directory: ${{ env.SOURCE_DIR }}
+        run: |
+          set -euo pipefail
+          git clone --depth=1 https://github.com/mrjoechen/luci-theme-carbon.git package/luci-theme-carbon
+          echo 'CONFIG_PACKAGE_luci-theme-carbon=y' >> .config
+          echo 'CONFIG_PACKAGE_luci-i18n-carbon-zh-cn=y' >> .config
+
       - name: Stage homebox, VirtualHere and prism-rs keep rules
         working-directory: ${{ env.SOURCE_DIR }}
         run: |
@@ -209,4 +217,5 @@ jobs:
             - Source: `${SOURCE_REPO}@${SOURCE_BRANCH}` (`${{ steps.source.outputs.sha }}`)
             - Device: `${{ matrix.device }}`
             - Config: `configs/${{ matrix.device }}.config`
+            - Theme: `luci-theme-carbon` (default LuCI theme)
           files: release/*
