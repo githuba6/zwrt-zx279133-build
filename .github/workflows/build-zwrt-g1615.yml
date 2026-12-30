@@ -115,6 +115,22 @@ jobs:
           ln -sfn /etc/init.d/homebox files/etc/rc.d/S95homebox
           ls -l files/usr/bin/homebox
 
+      - name: Stage G1615 WPS button overlay
+        working-directory: ${{ env.SOURCE_DIR }}
+        run: |
+          set -euo pipefail
+          overlay=../overlay/g1615/etc/rc.wps/10-g1615-wps
+          rc_button=package/network/config/wifi-scripts/files/etc/rc.button/wps
+          test -f "$overlay"
+          test -f "$rc_button"
+          grep -Fq 'for script in /etc/rc.wps/*' "$rc_button"
+          test -f package/network/config/wifi-scripts/files/etc/rc.wps/40-wps_ap
+          test -f package/network/config/wifi-scripts/files/etc/rc.wps/50-wps_sta
+          sh -n "$overlay"
+          install -D -m 0755 "$overlay" files/etc/rc.wps/10-g1615-wps
+          test -x files/etc/rc.wps/10-g1615-wps
+          ls -l files/etc/rc.wps/10-g1615-wps
+
       - name: Apply defconfig and verify selected packages
         working-directory: ${{ env.SOURCE_DIR }}
         run: |
