@@ -1,0 +1,48 @@
+#!/bin/sh
+# ZTE ZXHN G1615 CMCC (vid=57) WPS button override.
+#
+# /etc/rc.button/wps runs executable /etc/rc.wps/* in filename order and
+# stops at the first script returning 0. Numbering this override 10 lets it
+# replace the generic 40-wps_ap / 50-wps_sta policy on this board only.
+#
+# Release hold time (SEEN, seconds):
+#   < 3 s    mute/unmute the front-panel power + PON LEDs
+#   3-7 s    start AP WPS
+#   >= 8 s   start client (station) WPS
+#
+# The LED mute marker is honoured by zte-pond for the PON LED. The LOS LED
+# is intentionally never muted, so an optical fault remains visible.
+# Reference: https://github.com/fxfall/ZWRT/issues/590
+
+grep -q '^zte,g1615' /tmp/sysinfo/board_name 2>/dev/null || exit 1
+[ "$ACTION" = "released" ] || exit 0
+
+SEEN="${SEEN:-0}"
+MUTE=/var/run/zte-leds-muted
+POWER=/sys/class/leds/green:power
+PON=/sys/class/leds/green:pon
+
+if [ "$SEEN" -ge 8 ]; then
+	if /etc/rc.wps/50-wps_sta; then
+		logger -t button "G1615 client WPS started"
+	else
+		logger -t button "G1615 client WPS not started (no client interface?)"
+	fi
+elif [ "$SEEN" -ge 3 ]; then
+	# 40-wps_ap rejects SEEN >= 3; reset it so the stock helper starts AP WPS.
+	if SEEN=0 /etc/rc.wps/40-wps_ap >/dev/null; then
+		logger -t button "G1615 AP WPS started"
+	else
+		logger -t button "G1615 AP WPS not started (wps_pushbutton enabled?)"
+	fi
+elif [ -e "$MUTE" ]; then
+	rm -f "$MUTE"
+	echo 1 > "$POWER/brightness"
+else
+	: > "$MUTE"
+	echo 0 > "$POWER/brightness"
+	echo 0 > "$PON/brightness"
+fi
+
+# Always return 0: this board's policy replaces 40-wps_ap / 50-wps_sta.
+exit 0
