@@ -8,7 +8,7 @@ permissions:
 
 env:
   SOURCE_REPO: fxfall/ZWRT
-  SOURCE_BRANCH: next
+  SOURCE_BRANCH: master
   SOURCE_DIR: zwrt
   TARGET_PATH: bin/targets/zte/zx279133
   CCACHE_COMPILERCHECK: content
@@ -120,13 +120,28 @@ jobs:
           grep -n 'passwall' .config
           grep -n 'quarkdrive' .config || true
 
-      - name: Add luci-theme-carbon package and enable it
+      - name: Add luci-theme-maofan package and enable it as default
         working-directory: ${{ env.SOURCE_DIR }}
         run: |
           set -euo pipefail
-          git clone --depth=1 https://github.com/mrjoechen/luci-theme-carbon.git package/luci-theme-carbon
-          echo 'CONFIG_PACKAGE_luci-theme-carbon=y' >> .config
-          echo 'CONFIG_PACKAGE_luci-i18n-carbon-zh-cn=y' >> .config
+          git clone --depth=1 https://github.com/huladabang/luci-theme-maofan.git /tmp/maofan
+          echo "maofan theme commit: $(git -C /tmp/maofan rev-parse HEAD)"
+          mkdir -p package/maofan
+          cp -a /tmp/maofan/packages/. package/maofan/
+          sed -i '/^CONFIG_PACKAGE_luci-theme-carbon=/d;/^CONFIG_PACKAGE_luci-i18n-carbon-zh-cn=/d' .config
+          for pkg in maofan-data maofan-stun luci-app-maofan luci-theme-maofan nlbwmon; do
+            echo "CONFIG_PACKAGE_${pkg}=y" >> .config
+          done
+          mkdir -p files/etc/uci-defaults
+          printf '%s\n' \
+            '#!/bin/sh' \
+            'uci -q set luci.themes.Maofan=/luci-static/maofan' \
+            'uci -q set luci.main.mediaurlbase=/luci-static/maofan' \
+            'uci -q commit luci' \
+            'exit 0' \
+            > files/etc/uci-defaults/99-maofan-default-theme
+          chmod 0755 files/etc/uci-defaults/99-maofan-default-theme
+          ls -l package/maofan files/etc/uci-defaults/99-maofan-default-theme
 
       - name: Stage homebox, VirtualHere and prism-rs keep rules
         working-directory: ${{ env.SOURCE_DIR }}
@@ -236,5 +251,5 @@ jobs:
             - Source: `${SOURCE_REPO}@${SOURCE_BRANCH}` (`${{ steps.source.outputs.sha }}`)
             - Device: `${{ matrix.device }}`
             - Config: `configs/${{ matrix.device }}.config`
-            - Theme: `luci-theme-carbon` (default LuCI theme)
+            - Theme: `luci-theme-maofan` (default LuCI theme)
           files: release/*
